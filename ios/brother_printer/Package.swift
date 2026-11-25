@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/johnvuko/BRLMPrinterKit.git",
-            from: "4.13.1"
+            from: "4.13.2"
         )
     ],
     targets: [

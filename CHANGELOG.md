@@ -1,3 +1,7 @@
+## [0.2.8]
+
+* update SDK version to 4.13.2
+
 ## [0.2.7]
 
 * add Swift Package Manager support for iOS (CocoaPods still supported)
