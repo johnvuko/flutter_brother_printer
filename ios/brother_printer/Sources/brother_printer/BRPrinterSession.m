@@ -5,6 +5,30 @@
 #import <BRLMPrinterKit/BRLMPrinterKit.h>
 #import <BRLMPrinterKit/BRLMPJPrintSettingsPaperSize.h>
 
+static BOOL BRIsTD23Model(BRLMPrinterModel model) {
+    switch (model) {
+        case BRLMPrinterModelTD_2310D_203:
+        case BRLMPrinterModelTD_2310D_300:
+        case BRLMPrinterModelTD_2320D_203:
+        case BRLMPrinterModelTD_2320D_300:
+        case BRLMPrinterModelTD_2320DF_203:
+        case BRLMPrinterModelTD_2320DF_300:
+        case BRLMPrinterModelTD_2320DSA_203:
+        case BRLMPrinterModelTD_2320DSA_300:
+        case BRLMPrinterModelTD_2350D_203:
+        case BRLMPrinterModelTD_2350D_300:
+        case BRLMPrinterModelTD_2350DF_203:
+        case BRLMPrinterModelTD_2350DF_300:
+        case BRLMPrinterModelTD_2350DSA_203:
+        case BRLMPrinterModelTD_2350DSA_300:
+        case BRLMPrinterModelTD_2350DFSA_203:
+        case BRLMPrinterModelTD_2350DFSA_300:
+            return YES;
+        default:
+            return NO;
+    }
+}
+
 @implementation BRPrinterSession
 
 - (void)printPDF:(nonnull NSString*) path copies:(NSUInteger) copies model:(NSInteger) model paperSettingsPath:(NSString *) paperSettingsPath labelSize:(NSString *) labelSize ipAddress:(nonnull NSString*) ipAddress error:(NSError **)error {
@@ -42,8 +66,41 @@
     }
 
     BRLMPrinterDriver *printerDriver = generateResult.driver;
-    [self process:printerDriver path:path copies:copies model:model paperSettingsPath:paperSettingsPath labelSize:labelSize error:error];
+    BRLMPrinterModel exactModel = [self exactModel:model printerDriver:printerDriver channel:channel];
+    [self process:printerDriver path:path copies:copies model:exactModel paperSettingsPath:paperSettingsPath labelSize:labelSize error:error];
     [printerDriver closeChannel];
+}
+
+// TD-23XX printers report the same name for their 203 and 300 dpi variants when searched,
+// the exact model is only available from the printer status.
+- (BRLMPrinterModel)exactModel:(BRLMPrinterModel)model printerDriver:(nonnull BRLMPrinterDriver *)printerDriver channel:(nonnull BRLMChannel *)channel {
+    if (!BRIsTD23Model(model)) {
+        return model;
+    }
+
+    static NSMutableDictionary<NSString *, NSNumber *> *exactModels;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        exactModels = [NSMutableDictionary new];
+    });
+
+    @synchronized (exactModels) {
+        NSNumber *cachedModel = exactModels[channel.channelInfo];
+        if (cachedModel != nil) {
+            return cachedModel.integerValue;
+        }
+    }
+
+    BRLMGetPrinterStatusResult *result = [printerDriver getPrinterStatus];
+    if (result.error.code != BRLMGetStatusErrorCodeNoError || result.status == nil || !BRIsTD23Model(result.status.model)) {
+        return model;
+    }
+
+    @synchronized (exactModels) {
+        exactModels[channel.channelInfo] = @(result.status.model);
+    }
+
+    return result.status.model;
 }
 
 - (void)process:(nonnull BRLMPrinterDriver *) printerDriver path:(nonnull NSString*) path copies:(NSUInteger)copies model:(BRLMPrinterModel)model paperSettingsPath:(NSString *) paperSettingsPath labelSize:(NSString *) labelSize error:(NSError **)error {
@@ -199,6 +256,29 @@
     case BRLMPrinterModelTD_4420DN:
     case BRLMPrinterModelTD_4520DN:
     case BRLMPrinterModelTD_4550DNWB:
+    case BRLMPrinterModelTD_2310D_203:
+    case BRLMPrinterModelTD_2310D_300:
+    case BRLMPrinterModelTD_2320D_203:
+    case BRLMPrinterModelTD_2320D_300:
+    case BRLMPrinterModelTD_2320DF_203:
+    case BRLMPrinterModelTD_2320DF_300:
+    case BRLMPrinterModelTD_2320DSA_203:
+    case BRLMPrinterModelTD_2320DSA_300:
+    case BRLMPrinterModelTD_2350D_203:
+    case BRLMPrinterModelTD_2350D_300:
+    case BRLMPrinterModelTD_2350DF_203:
+    case BRLMPrinterModelTD_2350DF_300:
+    case BRLMPrinterModelTD_2350DSA_203:
+    case BRLMPrinterModelTD_2350DSA_300:
+    case BRLMPrinterModelTD_2350DFSA_203:
+    case BRLMPrinterModelTD_2350DFSA_300:
+    case BRLMPrinterModelTD_4415D:
+    case BRLMPrinterModelTD_4425DN:
+    case BRLMPrinterModelTD_4525DN:
+    case BRLMPrinterModelTD_4455DNWB:
+    case BRLMPrinterModelTD_4555DNWB:
+    case BRLMPrinterModelTD_4425DNF:
+    case BRLMPrinterModelTD_4555DNWBF:
       {
           BRLMTDPrintSettings *settings = [[BRLMTDPrintSettings alloc] initDefaultPrintSettingsWithPrinterModel:model];
 

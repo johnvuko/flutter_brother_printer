@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
 
 interface BRPrinterSessionCompletion {
     public void completion(Exception exception);
@@ -38,6 +39,18 @@ class PrinterErrorException extends Exception {
 }
 
 public class PrinterSession {
+
+    private static final List<PrinterInfo.Model> td23Series = Arrays.asList(
+            PrinterInfo.Model.TD_2310D_203, PrinterInfo.Model.TD_2310D_300,
+            PrinterInfo.Model.TD_2320D_203, PrinterInfo.Model.TD_2320D_300,
+            PrinterInfo.Model.TD_2320DF_203, PrinterInfo.Model.TD_2320DF_300,
+            PrinterInfo.Model.TD_2320DSA_203, PrinterInfo.Model.TD_2320DSA_300,
+            PrinterInfo.Model.TD_2350D_203, PrinterInfo.Model.TD_2350D_300,
+            PrinterInfo.Model.TD_2350DF_203, PrinterInfo.Model.TD_2350DF_300,
+            PrinterInfo.Model.TD_2350DSA_203, PrinterInfo.Model.TD_2350DSA_300,
+            PrinterInfo.Model.TD_2350DFSA_203, PrinterInfo.Model.TD_2350DFSA_300);
+
+    private static final Map<String, PrinterInfo.Model> exactModels = new ConcurrentHashMap<String, PrinterInfo.Model>();
 
     static final String ACTION_USB_PERMISSION = "com.android.example.USB_PERMISSION";
     private final BroadcastReceiver mUsbReceiver = new BroadcastReceiver() {
@@ -62,6 +75,14 @@ public class PrinterSession {
             final BRPrinterSessionCompletion completion) {
         PrinterInfo.Model model = PrinterInfo.Model.valueFromID(modelCode);
 
+        final String connectionKey = ipAddress != null ? ipAddress
+                : macAddress != null ? macAddress
+                : bleAdvertiseLocalName != null ? bleAdvertiseLocalName
+                : "usb";
+        if (td23Series.contains(model) && exactModels.containsKey(connectionKey)) {
+            model = exactModels.get(connectionKey);
+        }
+
         List<PrinterInfo.Model> qlSeries = new ArrayList<PrinterInfo.Model>(Arrays.asList(PrinterInfo.Model.QL_710W,
                 PrinterInfo.Model.QL_720NW, PrinterInfo.Model.QL_810W, PrinterInfo.Model.QL_820NWB));
         List<PrinterInfo.Model> ptSeries = new ArrayList<PrinterInfo.Model>(
@@ -70,7 +91,18 @@ public class PrinterSession {
                         PrinterInfo.Model.PT_E800W, PrinterInfo.Model.PT_E500, PrinterInfo.Model.PT_P910BT));
         List<PrinterInfo.Model> tdSeries = new ArrayList<PrinterInfo.Model>(
                 Arrays.asList(PrinterInfo.Model.TD_2120N, PrinterInfo.Model.TD_2130N, PrinterInfo.Model.TD_2030A, PrinterInfo.Model.TD_2125N,
-                        PrinterInfo.Model.TD_2125NWB, PrinterInfo.Model.TD_2135N, PrinterInfo.Model.TD_2135NWB));
+                        PrinterInfo.Model.TD_2125NWB, PrinterInfo.Model.TD_2135N, PrinterInfo.Model.TD_2135NWB,
+                        PrinterInfo.Model.TD_2310D_203, PrinterInfo.Model.TD_2310D_300,
+                        PrinterInfo.Model.TD_2320D_203, PrinterInfo.Model.TD_2320D_300,
+                        PrinterInfo.Model.TD_2320DF_203, PrinterInfo.Model.TD_2320DF_300,
+                        PrinterInfo.Model.TD_2320DSA_203, PrinterInfo.Model.TD_2320DSA_300,
+                        PrinterInfo.Model.TD_2350D_203, PrinterInfo.Model.TD_2350D_300,
+                        PrinterInfo.Model.TD_2350DF_203, PrinterInfo.Model.TD_2350DF_300,
+                        PrinterInfo.Model.TD_2350DSA_203, PrinterInfo.Model.TD_2350DSA_300,
+                        PrinterInfo.Model.TD_2350DFSA_203, PrinterInfo.Model.TD_2350DFSA_300,
+                        PrinterInfo.Model.TD_4415D, PrinterInfo.Model.TD_4425DN, PrinterInfo.Model.TD_4525DN,
+                        PrinterInfo.Model.TD_4455DNWB, PrinterInfo.Model.TD_4555DNWB,
+                        PrinterInfo.Model.TD_4425DNF, PrinterInfo.Model.TD_4555DNWBF));
 
         final Printer printer = new Printer();
         final PrinterInfo settings = printer.getPrinterInfo();
@@ -256,6 +288,10 @@ public class PrinterSession {
                 PrinterInfo.ErrorCode errorCode = null;
 
                 try {
+                    if (td23Series.contains(settings.printerModel) && !exactModels.containsKey(connectionKey)) {
+                        detectExactModel(printer, settings, connectionKey);
+                    }
+
                     if (printer.startCommunication()) {
                         Log.d("BrotherPrinterPlugin", "Communication started");
 
@@ -283,6 +319,27 @@ public class PrinterSession {
                 }
             }
         }).start();
+    }
+
+    // TD-23XX printers report the same name for their 203 and 300 dpi variants when searched,
+    // the exact model is only available from the printer status.
+    private static void detectExactModel(Printer printer, PrinterInfo settings, String connectionKey) {
+        PrinterInfo.Model searchedModel = settings.printerModel;
+
+        PrinterStatus status = printer.getPrinterStatus();
+        if (status.errorCode != PrinterInfo.ErrorCode.ERROR_NONE) {
+            Log.d("BrotherPrinterPlugin", "Cannot detect exact model - " + status.errorCode.toString());
+            return;
+        }
+
+        settings.setPrinterModelFromStatus(status);
+        if (!td23Series.contains(settings.printerModel)) {
+            settings.printerModel = searchedModel;
+            return;
+        }
+
+        exactModels.put(connectionKey, settings.printerModel);
+        printer.setPrinterInfo(settings);
     }
 
 }

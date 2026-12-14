@@ -1,3 +1,7 @@
+## [0.2.9]
+
+* add missing printers
+
 ## [0.2.8]
 
 * update SDK version to 4.13.2

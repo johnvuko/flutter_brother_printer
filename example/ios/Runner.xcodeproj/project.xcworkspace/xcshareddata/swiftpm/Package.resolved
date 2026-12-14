@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "brlmprinterkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/johnvuko/BRLMPrinterKit.git",
+      "state" : {
+        "revision" : "ef97565a9539e673dd4b50eb1264dfc910e4ea0e",
+        "version" : "4.13.2"
+      }
+    }
+  ],
+  "version" : 2
+}
