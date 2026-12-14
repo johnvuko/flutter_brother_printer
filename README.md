@@ -74,20 +74,9 @@ Add permissions:
 
 You have to manually authorized the location permission on the device (will be improve later).
 
-#### Warning
+#### Minification
 
-You may have some crash in release mode, you can add this to your `android/app/build.gradle`:
-
-```
-    buildTypes {
-        release {
-            minifyEnabled false
-            shrinkResources false
-
-            signingConfig signingConfigs.release
-        }
-    }
-```
+The plugin ships its own ProGuard / R8 rules (`android/consumer-rules.pro`), so you don't need to disable `minifyEnabled` or `shrinkResources` in release mode.
 
 
 ## Notes

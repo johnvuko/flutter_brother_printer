@@ -29,6 +29,7 @@ android {
 
     defaultConfig {
         minSdkVersion 21
+        consumerProguardFiles 'consumer-rules.pro'
     }
 }
 

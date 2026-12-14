@@ -1,0 +1,3 @@
+-keep class com.brother.** { *; }
+-dontwarn com.brother.**
+-keep class co.eivo.brother_printer.** { *; }
