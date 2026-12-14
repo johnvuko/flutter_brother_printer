@@ -1,3 +1,7 @@
+## [0.3.0]
+
+* add ProGuard / R8 consumer rules for Android, `minifyEnabled false` is no longer needed in release mode
+
 ## [0.2.10]
 
 * fix halftone to THRESHOLD for Android
