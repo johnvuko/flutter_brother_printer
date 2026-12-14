@@ -1,3 +1,7 @@
+## [0.2.10]
+
+* fix halftone to THRESHOLD for Android
+
 ## [0.2.9]
 
 * add missing printers
