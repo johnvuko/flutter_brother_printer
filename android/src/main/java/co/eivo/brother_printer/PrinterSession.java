@@ -110,6 +110,8 @@ public class PrinterSession {
         settings.workPath = context.getFilesDir().getAbsolutePath();
         settings.isAutoCut = true;
         settings.printMode = PrinterInfo.PrintMode.FIT_TO_PAGE;
+        // The legacy API defaults to PATTERNDITHER, which makes text grainy; v4 API uses threshold.
+        settings.halftone = PrinterInfo.Halftone.THRESHOLD;
         settings.numberOfCopies = copies;
 
         if (ipAddress != null) {
